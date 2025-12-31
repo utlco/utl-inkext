@@ -349,7 +349,7 @@ def parse_channel_value(value: str) -> int:
     return max(min(n, 255), 0)
 
 
-def csscolor_to_hexrgb(
+def csscolor_to_hexrgb(  # noqa: PLR0911 # too-many-returns
     color: float | int | str | Sequence[float] | Sequence[int],  # noqa: PYI041
 ) -> str:
     """Return a color in CSS hex form #rrggbb.

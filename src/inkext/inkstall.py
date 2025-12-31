@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import io
 import pathlib
+import platform
 import shutil
 import subprocess  # noqa: S404
 import sys
@@ -19,15 +20,26 @@ from typing import Any, NoReturn, TextIO
 import packaging.requirements
 
 try:
-    import tomllib
+    import tomllib  # python>=3.11
 except ImportError:
     import tomli as tomllib
 
 PYTHON = 'python3'
 
+OS_NAME = platform.system().lower()
 
-# TODO: Support Windows and MacOS...
-INKEXT_DIR = '~/.config/inkscape/extensions/utlco'
+_INKEXT_LOCATIONS = {
+    'linux': '~/.config/inkscape/extensions',
+    'darwin': (
+        '~/Library/Application Support/org.inkscape.Inkscape/'
+        'config/inkscape/extensions'
+    ),
+    'windows': '~/AppData/Roaming/inkscape/extensions',
+    'default': '~/.config/inkscape/extensions',
+}
+
+
+INKEXT_DIR = pathlib.Path(_INKEXT_LOCATIONS[platform.system().lower()])
 
 INX_DIR = 'inkscape'
 VENV_DIR = 'venv'
@@ -63,6 +75,26 @@ PYPI_JSON_URL = 'https://pypi.org/pypi/{package}/json'
 UTLCO_REPO_URL = 'https://github.com/utlco/{repo}/archive/refs/heads/main.zip'
 
 
+def inkext_dir(inkext_path: os.PathLike | str | None = None) -> pathlib.Path:
+    """Path of Inkscape user extension folder."""
+    test_locations = [
+        inkext_path,
+        _INKEXT_LOCATIONS.get(OS_NAME),
+        _INKEXT_LOCATIONS['default'],
+    ]
+    path: pathlib.Path | None = None
+    for test_loc in test_locations:
+        if test_loc:
+            with contextlib.suppress(OSError):
+                path = pathlib.Path(test_loc).expanduser()
+                if path.exists():
+                    return path
+    exit_error(
+        'Unable to find location of Inkscape user extensions.\n'
+        'Try specifying the path using --extensions PATH.'
+    )
+
+
 class Info:
     """Verbose terminal output."""
 
@@ -95,6 +127,14 @@ def main() -> None:
         help=(
             'Extension name or project location. Default is current directory.'
         ),
+    )
+    parser.add_argument(
+        '-e',
+        '--extensions',
+        metavar='PATH',
+        type=pathlib.Path,
+        default=None,
+        help=('Path to Inkscape user extension folder.'),
     )
     parser.add_argument(
         '--uninstall',

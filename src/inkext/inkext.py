@@ -152,7 +152,7 @@ def filepath(value: str) -> pathlib.Path:
         raise argparse.ArgumentTypeError(f'Invalid file path: {value}') from e
 
 
-class _DocUnits:
+class _DocUnits:  # noqa: B903 # could be NamedTuple
     """Wrapper for docunits type."""
 
     value: str | float
@@ -363,12 +363,24 @@ class InkscapeExtension:
                 if node is not None:
                     yield node, int(subpath_index), int(node_index)
 
-    def selected_pathnode_points(self) -> Iterator[geom2d.P]:
+    def selected_pathnode_points(
+        self, min_size: float = 0
+    ) -> Iterator[geom2d.P]:
         """Get selected path nodes as point coordinates.
+
+        Mainly useful for generating spatial graphs (ie Voronoi diagrams).
+
+        Args:
+            min_size: Minimum path/shape size/radius,
+                below which a single point at the
+                geometric center will be returned.
 
         Returns:
             An iterable of (x,y) points.
         """
+        # TODO: implement min_size
+        del min_size
+
         for path_elem, subpath_index, node_index in self.selected_pathnodes():
             # TODO: cache subpaths
             xform = self.svg.get_element_transform(path_elem)
@@ -651,7 +663,7 @@ def inkrgb_to_styles(
     stroke: tuple[float, ...] | None = None,
     stroke_width: str | float | None = None,
 ) -> dict:
-    """Convert Inkscape INX RGBA values to a style dictionary."""
+    """Convert RGBA values to a style dictionary."""
     stylemap = {}
     if fill:
         color, opacity = css.rgba_to_cssa(fill)

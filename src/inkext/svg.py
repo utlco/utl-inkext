@@ -10,7 +10,6 @@ import string
 import sys
 from typing import TYPE_CHECKING, TextIO
 
-# from xml.etree import ElementTree as etree
 import geom2d
 from geom2d import TPoint, arc, transform2d
 from lxml import etree
@@ -993,6 +992,43 @@ class SVGContext:
         )
         return marker
 
+    def create_blur_filter(
+        self, radius: float | tuple[float, float], filter_id: str | None = None
+    ) -> str:
+        """Create an SVG blur filter.
+
+        The filter element is placed under the first <defs> element
+        in the document. If no existing <defs> is found, one will be
+        created.
+
+        Returns:
+            Filter url reference (ie "url(#filter_id)") to use
+            as a value for the *filter* CSS attribute.
+        """
+        defs = get_node_by_tag(self.docroot, 'defs')
+        if defs is None:
+            defs = etree.SubElement(self.docroot, 'defs')
+        if not filter_id:
+            filter_id = self.generate_id()
+
+        # Just use filter defaults for x,y,width,height for now
+        filter_elem = self._create_svgelem(
+            'filter',
+            {'id': filter_id, 'color-interpolation-filters': 'sRGB'},
+            parent=defs,
+        )
+
+        if isinstance(radius, float):
+            rx, ry = (radius, radius)
+        else:
+            rx, ry = radius
+
+        self._create_svgelem(
+            'feGaussianBlur', {'stdDeviation': f'{rx} {ry}'}, parent=filter_elem
+        )
+
+        return f'url(#{filter_id})'
+
     def _create_svgelem(
         self,
         tag: str,
@@ -1049,7 +1085,7 @@ class SVGContext:
         if parent is not None:
             parent.append(node)
 
-    def generate_id(self, prefix: str = '_id') -> str:
+    def generate_id(self, prefix: str = '_utl_svg') -> str:
         """Create a unique XML id attribute value.
 
         Args:
@@ -1491,12 +1527,14 @@ def create_svg_document(
     docroot.set('height', f'{height_str}{doc_units}')
     docroot.set('viewBox', f'0 0 {width_str} {height_str}')
     if doc_id is None:
-        doc_id = random_id(prefix='svg')
+        doc_id = random_id()
     docroot.set('id', doc_id)
     return etree.ElementTree(docroot)
 
 
-def random_id(prefix: str = '_svg', rootnode: TElement | None = None) -> str:
+def random_id(
+    prefix: str = '_utl_svg', rootnode: TElement | None = None
+) -> str:
     """Create a random XML id attribute value.
 
     Args:
@@ -1758,3 +1796,11 @@ def node_is_visible(
             return node_is_visible(parent, check_parent=True, _recurs=True)
 
     return True
+
+
+def add_style(node: TElement, name: str, value: float | str) -> None:
+    """Add property to CSS inline style."""
+    style = node.get('style')
+    styles = css.inline_style_to_dict(style) if style is not None else {}
+    styles[name] = str(value)
+    node.set('style', css.dict_to_inline_style(styles))

@@ -239,7 +239,7 @@ class InkscapeSVGContext(svg.SVGContext):
                     1, -1, 0, self.view_height
                 )
                 if transform:
-                    transform = transform2d.compose_transforms(
+                    transform = transform2d.compose_transform(
                         transform, flip_transform
                     )
                 else:
