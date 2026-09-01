@@ -618,6 +618,24 @@ def output_path(
     return path
 
 
+def _strip_inkscape_cwd(path: str | os.PathLike) -> pathlib.Path:
+    """Strip Inkscape extension CWD parent path if present.
+
+    Inkscape on MacOS and Linux weirdly prefixes relative paths with the
+    user inkscape extensions directory, which is not useful.
+    On Linux Inkscape also sets the CWD to this directory, but
+    does not on MacOS.
+    It should really just give the relative path as entered
+    instead of stupidly trying to make it absolute.
+    """
+    path = pathlib.Path(path)
+    cwd = pathlib.Path.cwd()
+    cre = re.compile(r'.*[\\/]inkscape[\\/].*[\\/]?extensions', re.IGNORECASE)
+    if cre.search(str(cwd)) and path.is_relative_to(cwd):
+        return path.relative_to(cwd)
+    return path
+
+
 def resolve_path(path: str | os.PathLike) -> pathlib.Path:
     """Perform HOME (~) expansion and path resolution.
 
@@ -625,12 +643,18 @@ def resolve_path(path: str | os.PathLike) -> pathlib.Path:
     from a path (if any) if it is relative to HOME. This only
     makes sense on Ubuntu.
 
-    Resolves relative paths relative to the user's HOME, not
-    to Inkscape's extension location. Inkscape's file picker
-    always creates absolute paths, and if a user types in a
-    relative path Inkscape assumes it is relative to the CWD
-    which is the extension directory, which is aggravating.
-    So this tries to deal with hand-typed file paths...
+    Resolves '~' relative paths relative to the user's HOME, not
+    to Inkscape's extension location.
+
+    Inkscape's file picker always creates absolute paths,
+    and if a user types in a relative path Inkscape assumes
+    it is relative to the extension directory, which is stupid.
+
+    On linux cwd is the Inkscape extension directory.
+    On MacOS cwd is the actual cwd, which doesn't match what
+    the Inkscape file dialog uses, which is even stupider.
+
+    So this tries to deal with hand-typed relative file paths...
     """
     path = pathlib.Path(path)
 
@@ -649,11 +673,8 @@ def resolve_path(path: str | os.PathLike) -> pathlib.Path:
     if 'snap' in home.parts:
         home = pathlib.Path(*home.parts[: home.parts.index('snap')])
 
-    # Insert/expand '~' for relative paths
-    if path.is_relative_to('.'):
-        if path.parts and path.parts[0] == '~':
-            path = pathlib.Path(*path.parts[1:])
-        path = home / path
+    if '~' in path.parts:
+        path = home / pathlib.Path(*path.parts[path.parts.index('~') + 1:])
 
     return path.resolve()  # make it absolute
 

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Install Inkscape extensions.
 
-This pretty much only works on Linux or maybe MacOS.
+This has only been tested on Linux and MacOS,
+it may or may not work under Windows WSL.
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import io
 import pathlib
 import platform
@@ -24,22 +26,35 @@ try:
 except ImportError:
     import tomli as tomllib
 
+
 PYTHON = 'python3'
 
 OS_NAME = platform.system().lower()
 
-_INKEXT_LOCATIONS = {
-    'linux': '~/.config/inkscape/extensions',
+# Possible locations of the Inkscape executable
+_INKSCAPE_BIN = {
+    'inkscape',  # default if on PATH, but not exactly secure...
+    '/usr/bin/inkscape',
+    '/opt/homebrew/bin/inkscape',
+    '/Applications/Inkscape.app/Contents/MacOS/inkscape',
+    '/usr/local/bin/inkscape',
+    '~/.local/bin/inkscape',
+    'C:/Program Files/Inkscape/inkscape.exe',
+    'C:/Program Files (86)/Inkscape/inkscape.exe',
+}
+
+# OS-specific Inkscape config directory guesses
+_INKSCAPE_CONF = {
+    'linux': '~/.config/inkscape',
     'darwin': (
-        '~/Library/Application Support/org.inkscape.Inkscape/'
-        'config/inkscape/extensions'
+        '~/Library/Application Support/org.inkscape.Inkscape/config/inkscape'
     ),
-    'windows': '~/AppData/Roaming/inkscape/extensions',
-    'default': '~/.config/inkscape/extensions',
+    'windows': '~/AppData/Roaming/inkscape',  # ???
+    'default': '~/.config/inkscape',
 }
 
 
-INKEXT_DIR = pathlib.Path(_INKEXT_LOCATIONS[platform.system().lower()])
+INKEXT_DIR = pathlib.Path(_INKSCAPE_CONF[platform.system().lower()])
 
 INX_DIR = 'inkscape'
 VENV_DIR = 'venv'
@@ -71,28 +86,66 @@ fi
 "$PYTHON" "$INKEXT" "$@"
 """
 
+
 PYPI_JSON_URL = 'https://pypi.org/pypi/{package}/json'
 UTLCO_REPO_URL = 'https://github.com/utlco/{repo}/archive/refs/heads/main.zip'
 
 
-def inkext_dir(inkext_path: os.PathLike | str | None = None) -> pathlib.Path:
-    """Path of Inkscape user extension folder."""
-    test_locations = [
-        inkext_path,
-        _INKEXT_LOCATIONS.get(OS_NAME),
-        _INKEXT_LOCATIONS['default'],
-    ]
-    path: pathlib.Path | None = None
-    for test_loc in test_locations:
-        if test_loc:
-            with contextlib.suppress(OSError):
-                path = pathlib.Path(test_loc).expanduser()
-                if path.exists():
-                    return path
-    exit_error(
-        'Unable to find location of Inkscape user extensions.\n'
-        'Try specifying the path using --extensions PATH.'
-    )
+def exit_error(
+    *args: Any,  # noqa: ANN401
+    status: int = 1,
+    file: TextIO = sys.stderr,
+    **kwargs: Any,  # noqa: ANN401
+) -> NoReturn:
+    """Print an error message and exit."""
+    if args:
+        print(*args, file=file, **kwargs)
+    sys.exit(status)
+
+
+def inkscape_ext_dir(path: pathlib.Path | None = None) -> pathlib.Path | None:
+    """Guess path of Inkscape user extension directory."""
+    # Check explicit path if provided.
+    if path:
+        return path if path.exists() else None
+
+    # Try using Inkscape itself to determine settings root folder
+    for bin_path in [
+        bp for bp in [shutil.which(loc) for loc in _INKSCAPE_BIN] if bp
+    ]:
+        with contextlib.suppress(OSError):
+            cp = _run(str(bin_path), '--user-data-directory')
+            path = pathlib.Path(cp.stdout[:-1]) / 'extensions'  # trim NL
+            if path.exists():
+                return path
+
+    # Otherwise try the usual suspects for this OS
+    test_locations = [_INKSCAPE_CONF.get(OS_NAME), _INKSCAPE_CONF['default']]
+    for path_spec in [loc for loc in test_locations if loc]:
+        with contextlib.suppress(OSError):
+            path = pathlib.Path(path_spec).expanduser()
+            if path.exists():
+                return path / 'extensions'
+
+    return None
+
+
+
+def install_extension(
+    ext_path: os.PathLike | str, extension_dir: pathlib.Path
+) -> None:
+    """Install a utlco Inkscape extension.
+
+    Create a symbolic link to the directory containing the
+    extension INX file and shell script in the Inkscape user
+    extension directory.
+    """
+    ext_path = pathlib.Path(ext_path).resolve()
+    if not ext_path.exists():
+        exit_error(f'Unable to find {ext_path}')
+    src_path = ext_path / 'inkscape'
+    dst_path = extension_dir / ext_path.name
+    _run('ln', '-s', '-i', str(src_path), str(dst_path))
 
 
 class Info:
@@ -158,8 +211,25 @@ def main() -> None:
     )
     options = parser.parse_args()
 
+    extensions_dir = inkscape_ext_dir(options.extensions)
+    if not extensions_dir:
+        exit_error(
+            'Unable to find location of Inkscape user extensions.\n'
+            'Try specifying the path using --extensions PATH.'
+        )
+
+    # Configure terminal output
     _info.is_verbose = options.verbose
     _info.is_quiet = options.quiet
+
+    # Verify uv is installed
+    if not shutil.which('uv'):
+        exit_error('uv command is not found.')
+
+    if options.dev:
+        # Fetch all related utlco inkscape repositories and install dev extras
+        # Re-sync this repository to get dev depenencies and use editable imports
+        _run('uv', 'sync', '--extra', 'dev', '.')
 
     # Root can be a git repo or a source zip file/url
     # If it contains 'http://' or 'https://' then it's assumed to be
@@ -280,18 +350,6 @@ def _verify_path(path: pathlib.Path, is_dir: bool = False) -> pathlib.Path:
         ftype = 'directory' if is_dir else 'file'
         exit_error(f'{path} is not a {ftype}.')
     return path
-
-
-def exit_error(
-    *args: Any,  # noqa: ANN401
-    status: int = 1,
-    file: TextIO = sys.stderr,
-    **kwargs: Any,  # noqa: ANN401
-) -> NoReturn:
-    """Print an error message and exit."""
-    if args:
-        print(*args, file=file, **kwargs)
-    sys.exit(status)
 
 
 def _run(*args: str) -> subprocess.CompletedProcess:

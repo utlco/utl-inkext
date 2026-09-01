@@ -1719,7 +1719,9 @@ def unit_convert(
         from_unit = scalar_unit(value, default=from_unit)
         value = scalar_value(value)
 
-    return value * (UNIT_CONV.get(from_unit, 1) / UNIT_CONV.get(to_unit, 1))
+    to_value =  value * (UNIT_CONV.get(from_unit, 1) / UNIT_CONV.get(to_unit, 1))
+    #print(f'{value}{from_unit} -> {to_value}{to_unit}', file=sys.stderr)
+    return to_value
 
 
 def get_shape_elements(
@@ -1798,9 +1800,9 @@ def node_is_visible(
     return True
 
 
-def add_style(node: TElement, name: str, value: float | str) -> None:
-    """Add property to CSS inline style."""
+def add_style_property(node: TElement, name: str, value: float | str) -> None:
+    """Add or replace a property in element's CSS inline style attribute."""
     style = node.get('style')
-    styles = css.inline_style_to_dict(style) if style is not None else {}
-    styles[name] = str(value)
-    node.set('style', css.dict_to_inline_style(styles))
+    properties = css.inline_style_to_dict(style) if style is not None else {}
+    properties[name] = str(value)
+    node.set('style', css.dict_to_inline_style(properties))

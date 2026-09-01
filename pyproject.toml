@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "utl-inkext"
-version = "0.2.2"
+version = "0.2.6"
 authors = [{name = "Claude Zervas", email = "claude@utlco.com"}]
 description = "Inkscape extension library"
 readme = "README.rst"
@@ -82,7 +82,7 @@ preview = true
 output-format = "concise"
 respect-gitignore = true
 extend-exclude = [
-    "venv",
+    ".venv",
     "contrib",
     "tmp",
     "saved",
@@ -175,9 +175,9 @@ extend-ignore = [
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"__init__.py" = ["F401", "D107"]
-"install.py" = ["T201", "ANN401"]
-"svg.py" = ["PLR0914"]
+#"__init__.py" = ["F401", "D107"]
+#"install.py" = ["T201", "ANN401"]
+#"svg.py" = ["PLR0914"]
 
 [tool.ruff.lint.flake8-quotes]
 docstring-quotes = "double"
@@ -185,7 +185,7 @@ inline-quotes = "single"
 multiline-quotes = "double"
 
 [tool.mypy]
-mypy_path = "./src"
+#mypy_path = "./web"
 python_version = "3.10"
 warn_return_any = true
 warn_unused_configs = true
@@ -209,7 +209,7 @@ exclude = [
 
 [tool.typos.files]
 extend-exclude = [
-    "venv",
+    ".venv",
     "__pycache__",
     "saved",
     "build",
