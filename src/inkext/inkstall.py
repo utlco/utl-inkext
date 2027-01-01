@@ -4,6 +4,7 @@
 This has only been tested on Linux and MacOS,
 it may or may not work under Windows WSL.
 """
+# ruff: file-ignore[print]
 
 from __future__ import annotations
 
@@ -30,12 +31,13 @@ if TYPE_CHECKING:
     import os
 
 import importlib.metadata
-try:
-    INKEXT_VERSION = importlib.metadata.version("utl-inkext")
-except importlib.metadata.PackageNotFoundError:
-    INKEXT_VERSION = "?"
 
-__version__ = "0.3.1"
+try:
+    INKEXT_VERSION = importlib.metadata.version('utl-inkext')
+except importlib.metadata.PackageNotFoundError:
+    INKEXT_VERSION = '?'
+
+__version__ = '0.3.1'
 
 PYTHON = 'python3'
 
@@ -64,7 +66,9 @@ _INKSCAPE_CONF = {
 }
 
 
-INKEXT_DIR = pathlib.Path(_INKSCAPE_CONF[platform.system().lower()]) / 'extensions'
+INKEXT_DIR = (
+    pathlib.Path(_INKSCAPE_CONF[platform.system().lower()]) / 'extensions'
+)
 
 INX_DIR = 'inkscape'
 VENV_DIR = 'venv'
@@ -163,18 +167,18 @@ class Info:
     def __call__(self, *args: Any, **kwargs: Any) -> None:
         """For informational messages."""
         if not self.is_quiet:
-            print(*args, **kwargs)  # ruff: ignore[print]
+            print(*args, **kwargs)
 
     def verbose(self, *args: Any, **kwargs: Any) -> None:
         """For more verbose terminal output."""
         if not self.is_quiet and self.is_verbose:
-            print(*args, **kwargs)  # ruff: ignore[print]
+            print(*args, **kwargs)
 
 
 _info = Info()
 
 
-def main() -> None:
+def main() -> None:  # ruff: ignore[too-many-statements]
     """Inkscape extension installer."""
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -221,7 +225,9 @@ def main() -> None:
     options = parser.parse_args()
 
     if options.version:
-        print(f'Inkstall version {__version__}, inkext version {INKEXT_VERSION}')
+        print(
+            f'Inkstall version {__version__}, inkext version {INKEXT_VERSION}'
+        )
         sys.exit(0)
 
     extensions_dir = inkscape_ext_dir(options.extensions)

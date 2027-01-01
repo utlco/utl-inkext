@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any
 import geom2d
 import geom2d.debug
 
-from . import css, geomsvg, inksvg, debug, set_debug
+from . import DEBUG, css, geomsvg, inksvg, set_debug
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 _ = gettext.gettext
 logger = logging.getLogger(__name__)
 
-#DEBUG = bool('UTL_DEBUG' in os.environ)
+# DEBUG = bool('UTL_DEBUG' in os.environ)
 """True if debug layer or debug logging is enabled."""
 
 
@@ -188,7 +188,7 @@ def errormsg(*args: Any, exit_status: int | None = None, **kwargs: Any) -> None:
         sys.exit(exit_status)
 
 
-#debug = errormsg
+# debug = errormsg
 
 
 class ExtensionError(Exception):

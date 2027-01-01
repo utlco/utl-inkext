@@ -412,7 +412,6 @@ class InkscapeSVGContext(svg.SVGContext):
 
         shapes = []
         for node in elements:
-
             shapes.extend(
                 self._get_shape_nodes_recurs(
                     node,

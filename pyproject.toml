@@ -169,6 +169,8 @@ extend-ignore = [
 #    "PLR6301", # method could be a function
     "TRY003", # long msg outside exc cls
 #    "TRY400", # Use `logging.exception` instead of `logging.error`
+    "missing-type-kwargs",
+    "any-type",
 ]
 
 [tool.ruff.lint.pydocstyle]
@@ -183,6 +185,7 @@ convention = "google"
 docstring-quotes = "double"
 inline-quotes = "single"
 multiline-quotes = "double"
+
 
 [tool.mypy]
 #mypy_path = "./web"

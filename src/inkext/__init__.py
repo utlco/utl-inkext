@@ -11,22 +11,9 @@ useful for scripting without having to invoke Inkscape, which is expensive.
 """
 
 import importlib.metadata
-import os
-import sys
+
+from .debug import DEBUG as DEBUG
+from .debug import debug as debug
+from .debug import set_debug as set_debug
 
 __version__ = importlib.metadata.version('utl-inkext')
-
-DEBUG = bool('UTL_DEBUG' in os.environ)
-
-def set_debug(enable: bool = True) -> None:
-    global DEBUG  # ruff: ignore[global-statement]
-    DEBUG = enable
-
-def debug(*args: Any, **kwargs: Any) -> None:
-    """Write a debug msg to stderr.
-
-    Inkscape displays all stderr output in a dialog after the extension runs
-    and then continues if there are no exceptions.
-    """
-    if DEBUG:
-        print(*args, file=sys.stderr, **kwargs)  # ruff: ignore[print]
