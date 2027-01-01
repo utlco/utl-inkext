@@ -85,5 +85,5 @@ class SimpleClipRegion:  # (NamedTuple):
 
     @property
     def center(self) -> geom2d.P:
-        """Return center point of clip region."""
+        """Center point of clip region."""
         return self._clip_region.center

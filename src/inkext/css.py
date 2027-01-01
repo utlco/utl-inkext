@@ -203,7 +203,7 @@ def inline_style_to_dict(inline_style: str) -> dict:
     return style_map
 
 
-def to_inline_style(**kwargs) -> str:  # noqa: ANN003
+def to_inline_style(**kwargs) -> str:
     """Create inline style from keyword attributes."""
     style_map = {key.replace('_', '-'): val for key, val in kwargs.items()}
     return dict_to_inline_style(style_map)
@@ -277,7 +277,7 @@ def csshex_to_rgb(hex_color: str) -> TRGB | TRGBA:
         Returns (0, 0, 0) by default if the hex value can't be parsed.
     """
     hex_color = hex_color.strip().lstrip('#')
-    try:
+    try:  # ruff: ignore[too-many-statements-in-try-clause]
         if len(hex_color) == _CSSHEX_RGB_LEN:
             return (
                 int(hex_color[0:2], 16),
@@ -349,8 +349,8 @@ def parse_channel_value(value: str) -> int:
     return max(min(n, 255), 0)
 
 
-def csscolor_to_hexrgb(  # noqa: PLR0911 # too-many-returns
-    color: float | int | str | Sequence[float] | Sequence[int],  # noqa: PYI041
+def csscolor_to_hexrgb(  # ruff: ignore[too-many-return-statements] # too-many-returns
+    color: float | int | str | Sequence[float] | Sequence[int],  # ruff: ignore[redundant-numeric-union]
 ) -> str:
     """Return a color in CSS hex form #rrggbb.
 

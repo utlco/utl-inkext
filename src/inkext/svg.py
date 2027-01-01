@@ -60,10 +60,10 @@ UNIT_CONV = {
 }
 
 TDocument: TypeAlias = (
-    etree._ElementTree  # noqa: SLF001 pylint: disable=protected-access
+    etree._ElementTree  # ruff: ignore[private-member-access] pylint: disable=protected-access
 )
 TElement: TypeAlias = (
-    etree._Element  # noqa: SLF001 pylint: disable=protected-access
+    etree._Element  # ruff: ignore[private-member-access] pylint: disable=protected-access
 )
 
 SHAPE_TAGS = {
@@ -322,7 +322,6 @@ class SVGContext:
         self, stream: TextIO, pretty_print: bool = False
     ) -> None:
         """Write the SVG document to a stream output."""
-        # Pretty print if in debug mode
         stream.write('<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n')
         data = etree.tostring(
             self.document.getroot(),
@@ -516,15 +515,14 @@ class SVGContext:
             value = default_value
             if template_map and key in template_map:
                 value = template_map[key]
-            if value is not None:
-                # If the value is a numeric type then it is assumed
-                # to already be in user units...
-                if key.endswith(('width', 'height', 'size')):
-                    try:
-                        value = float(value)
-                    except ValueError:
-                        value = self.unit2uu(value)
-                mapping[key] = value
+            if value and key.endswith(('width', 'height', 'size')):
+                try:
+                    # If the value is a simple numeric then it is assumed
+                    # to already be in user units...
+                    value = float(value)
+                except (ValueError, TypeError):
+                    value = self.unit2uu(value)
+            mapping[key] = value if value is not None else ''
 
         styles = {}
         for name, template_str in style_templates.items():
@@ -1265,15 +1263,14 @@ _PATHDEFS: PathdefType = {
     'A': (
         'A', 7,
         (float, float, _radians, int, int, float, float),
-        (-1, -1, -1, -1, -1, 0, 1)
+        (-1, -1, -1, -1, -1, 0, 1),
     ),
     'Z': ('L', 0, (), ()),
 }
 # fmt: on
 
 
-# pylint: disable=too-many-statements
-def parse_path(path_data: str) -> Iterator[tuple]:  # noqa: PLR0912 PLR0915
+def parse_path(path_data: str) -> Iterator[tuple]:  # ruff: ignore[too-many-branches, too-many-statements, too-many-locals]
     """Parse an SVG path definition string.
 
     Converts relative values to absolute and
@@ -1548,7 +1545,7 @@ def random_id(
     """
 
     def randid() -> str:
-        return f'{prefix}{random.randint(1, 2**31):d}'  # noqa: S311
+        return f'{prefix}{random.randint(1, 2**31):d}'  # ruff: ignore[suspicious-non-cryptographic-random-usage]
 
     id_attr = randid()
     if rootnode is not None:
@@ -1719,9 +1716,8 @@ def unit_convert(
         from_unit = scalar_unit(value, default=from_unit)
         value = scalar_value(value)
 
-    to_value =  value * (UNIT_CONV.get(from_unit, 1) / UNIT_CONV.get(to_unit, 1))
-    #print(f'{value}{from_unit} -> {to_value}{to_unit}', file=sys.stderr)
-    return to_value
+    return value * (UNIT_CONV.get(from_unit, 1) / UNIT_CONV.get(to_unit, 1))
+    # print(f'{value}{from_unit} -> {to_value}{to_unit}', file=sys.stderr)
 
 
 def get_shape_elements(

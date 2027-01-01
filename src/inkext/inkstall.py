@@ -13,11 +13,11 @@ import io
 import pathlib
 import platform
 import shutil
-import subprocess  # noqa: S404
+import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import sys
 import urllib.request
 import zipfile
-from typing import Any, NoReturn, TextIO
+from typing import TYPE_CHECKING, Any, NoReturn, TextIO
 
 import packaging.requirements
 
@@ -26,6 +26,16 @@ try:
 except ImportError:
     import tomli as tomllib
 
+if TYPE_CHECKING:
+    import os
+
+import importlib.metadata
+try:
+    INKEXT_VERSION = importlib.metadata.version("utl-inkext")
+except importlib.metadata.PackageNotFoundError:
+    INKEXT_VERSION = "?"
+
+__version__ = "0.3.1"
 
 PYTHON = 'python3'
 
@@ -54,7 +64,7 @@ _INKSCAPE_CONF = {
 }
 
 
-INKEXT_DIR = pathlib.Path(_INKSCAPE_CONF[platform.system().lower()])
+INKEXT_DIR = pathlib.Path(_INKSCAPE_CONF[platform.system().lower()]) / 'extensions'
 
 INX_DIR = 'inkscape'
 VENV_DIR = 'venv'
@@ -92,10 +102,7 @@ UTLCO_REPO_URL = 'https://github.com/utlco/{repo}/archive/refs/heads/main.zip'
 
 
 def exit_error(
-    *args: Any,  # noqa: ANN401
-    status: int = 1,
-    file: TextIO = sys.stderr,
-    **kwargs: Any,  # noqa: ANN401
+    *args: Any, status: int = 1, file: TextIO = sys.stderr, **kwargs: Any
 ) -> NoReturn:
     """Print an error message and exit."""
     if args:
@@ -130,7 +137,6 @@ def inkscape_ext_dir(path: pathlib.Path | None = None) -> pathlib.Path | None:
     return None
 
 
-
 def install_extension(
     ext_path: os.PathLike | str, extension_dir: pathlib.Path
 ) -> None:
@@ -154,15 +160,15 @@ class Info:
     is_verbose = False
     is_quiet = False
 
-    def __call__(self, *args: Any, **kwargs: Any) -> None:  # noqa: ANN401
+    def __call__(self, *args: Any, **kwargs: Any) -> None:
         """For informational messages."""
         if not self.is_quiet:
-            print(*args, **kwargs)  # noqa: T201
+            print(*args, **kwargs)  # ruff: ignore[print]
 
-    def verbose(self, *args: Any, **kwargs: Any) -> None:  # noqa: ANN401
+    def verbose(self, *args: Any, **kwargs: Any) -> None:
         """For more verbose terminal output."""
         if not self.is_quiet and self.is_verbose:
-            print(*args, **kwargs)  # noqa: T201
+            print(*args, **kwargs)  # ruff: ignore[print]
 
 
 _info = Info()
@@ -209,7 +215,14 @@ def main() -> None:
         action='store_true',
         help='Install as dev/debug environment (editable packages)',
     )
+    parser.add_argument(
+        '--version', action='store_true', help='Show version and exit.'
+    )
     options = parser.parse_args()
+
+    if options.version:
+        print(f'Inkstall version {__version__}, inkext version {INKEXT_VERSION}')
+        sys.exit(0)
 
     extensions_dir = inkscape_ext_dir(options.extensions)
     if not extensions_dir:
@@ -227,8 +240,10 @@ def main() -> None:
         exit_error('uv command is not found.')
 
     if options.dev:
-        # Fetch all related utlco inkscape repositories and install dev extras
-        # Re-sync this repository to get dev depenencies and use editable imports
+        # Fetch all related utlco inkscape repositories
+        # and install dev extras.
+        # Re-sync this repository to get dev depenencies
+        # and use editable imports.
         _run('uv', 'sync', '--extra', 'dev', '.')
 
     # Root can be a git repo or a source zip file/url
@@ -355,7 +370,7 @@ def _verify_path(path: pathlib.Path, is_dir: bool = False) -> pathlib.Path:
 def _run(*args: str) -> subprocess.CompletedProcess:
     """Run a shell command."""
     _info.verbose(*args)
-    cp = subprocess.run(args, capture_output=True, check=True, encoding='utf-8')  # noqa: S603
+    cp = subprocess.run(args, capture_output=True, check=True, encoding='utf-8')  # ruff: ignore[subprocess-without-shell-equals-true]
     if cp.stdout:
         _info.verbose(cp.stdout)
     if cp.stderr:
@@ -372,7 +387,7 @@ def _fetch_repo(path: pathlib.Path) -> pathlib.Path:
         _run('git', 'clone', '--depth=1', str(path))
     elif path.suffix == '.zip':
         with (
-            urllib.request.urlopen(str(path)) as resp,  # noqa: S310
+            urllib.request.urlopen(str(path)) as resp,  # ruff: ignore[suspicious-url-open-usage]
             zipfile.ZipFile(io.BytesIO(resp.read())) as archive,
         ):
             # The root directory should be the first name in the archive.

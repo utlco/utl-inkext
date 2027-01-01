@@ -412,6 +412,7 @@ class InkscapeSVGContext(svg.SVGContext):
 
         shapes = []
         for node in elements:
+
             shapes.extend(
                 self._get_shape_nodes_recurs(
                     node,
@@ -445,10 +446,8 @@ class InkscapeSVGContext(svg.SVGContext):
                 node, node_transform, parent_transform
             )
 
-        if (
-            svg.node_is_group(node)
-            and skip_layers
-            and not match_layer_name(node, skip_layers)
+        if svg.node_is_group(node) and (
+            not skip_layers or not match_layer_name(node, skip_layers)
         ):
             # Recursively traverse group children
             shapes = []

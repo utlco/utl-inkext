@@ -108,7 +108,7 @@ def svg_to_geometry(
     return path_list
 
 
-def svg_element_to_geometry(  # noqa: PLR0912
+def svg_element_to_geometry(  # ruff: ignore[too-many-branches]
     element: TElement,
     element_transform: TMatrix | None = None,
     parent_transform: TMatrix | None = None,
@@ -198,7 +198,7 @@ def svg_element_to_geometry(  # noqa: PLR0912
     return subpath_list
 
 
-def parse_path_geom(  # noqa: PLR0912
+def parse_path_geom(  # ruff: ignore[too-many-branches]
     path_data: str, ellipse_to_bezier: bool = True
 ) -> list[Sequence[TGeom]]:
     """Parse SVG path data and convert to geometry objects.

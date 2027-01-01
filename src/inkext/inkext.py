@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any
 import geom2d
 import geom2d.debug
 
-from . import css, geomsvg, inksvg
+from . import css, geomsvg, inksvg, debug, set_debug
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 _ = gettext.gettext
 logger = logging.getLogger(__name__)
 
-DEBUG = bool('UTL_DEBUG' in os.environ)
+#DEBUG = bool('UTL_DEBUG' in os.environ)
 """True if debug layer or debug logging is enabled."""
 
 
@@ -152,7 +152,7 @@ def filepath(value: str) -> pathlib.Path:
         raise argparse.ArgumentTypeError(f'Invalid file path: {value}') from e
 
 
-class _DocUnits:  # noqa: B903 # could be NamedTuple
+class _DocUnits:  # ruff: ignore[class-as-data-structure] # could be NamedTuple
     """Wrapper for docunits type."""
 
     value: str | float
@@ -177,22 +177,18 @@ def docunits(value: str | float) -> _DocUnits:
         ) from e
 
 
-def errormsg(
-    *args: Any,  # noqa: ANN401
-    exit_status: int | None = None,
-    **kwargs: Any,  # noqa: ANN401
-) -> None:
+def errormsg(*args: Any, exit_status: int | None = None, **kwargs: Any) -> None:
     """Write an error msg to stderr.
 
     Intended for end-user-visible messages (usually error conditions).
     Inkscape displays stderr output in a dialog after the extension runs.
     """
-    print(*args, file=sys.stderr, **kwargs)  # noqa: T201
+    print(*args, file=sys.stderr, **kwargs)  # ruff: ignore[print]
     if exit_status is not None:
         sys.exit(exit_status)
 
 
-debug = errormsg
+#debug = errormsg
 
 
 class ExtensionError(Exception):
@@ -233,7 +229,7 @@ class InkscapeExtension:
         # This just calls run() to be compatible with the new Inkex test harness
         self.run(flip_debug_layer=flip_debug_layer)
 
-    def run(  # noqa: PLR0912 too-many-branches
+    def run(  # ruff: ignore[too-many-branches] too-many-branches
         self,
         argv: list | None = None,
         output: str | os.PathLike | None = None,
@@ -263,8 +259,7 @@ class InkscapeExtension:
             or self.options.create_debug_layer
         ):
             os.environ['UTL_DEBUG'] = 'true'
-            global DEBUG  # noqa: PLW0603
-            DEBUG = True
+            set_debug(True)
 
         # The option to create a new document supersedes the
         # input file option.
@@ -299,7 +294,7 @@ class InkscapeExtension:
             self.effect()
         except ExtensionError as ex:
             errormsg(str(ex), exit_status=1)
-        except Exception:  # noqa: BLE001 pylint: disable=broad-exception-caught
+        except Exception:  # ruff: ignore[blind-except] pylint: disable=broad-exception-caught
             errormsg(traceback.format_exc(), exit_status=-1)
         t_run = time.time() - t_start
         logger.info('Extension effect time: %fs', t_run)
@@ -313,7 +308,7 @@ class InkscapeExtension:
         except OSError as e:
             errormsg(f'Unable to write SVG output: {e}', exit_status=1)
 
-    def effect(self) -> None:  # noqa: PLR6301
+    def effect(self) -> None:  # ruff: ignore[no-self-use]
         """Extensions override this method to do the actual work.
 
         Raises:
@@ -674,7 +669,7 @@ def resolve_path(path: str | os.PathLike) -> pathlib.Path:
         home = pathlib.Path(*home.parts[: home.parts.index('snap')])
 
     if '~' in path.parts:
-        path = home / pathlib.Path(*path.parts[path.parts.index('~') + 1:])
+        path = home / pathlib.Path(*path.parts[path.parts.index('~') + 1 :])
 
     return path.resolve()  # make it absolute
 
